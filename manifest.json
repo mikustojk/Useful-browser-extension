@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "浏览器实用小插件",
+  "version": "1.3.0",
+  "description": "悬停图片或视频一键下载原图与高清视频（深度适配 Bilibili 与 Twitter/X），支持指定网站不走代理直连。",
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "declarativeNetRequest",
+    "scripting",
+    "tabs",
+    "nativeMessaging",
+    "proxy"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "ui/popup.html",
+    "default_title": "浏览器实用小插件",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "ui/options.html",
+    "open_in_tab": true
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "anti_hotlink_rules",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.bilibili.com/*",
+        "*://x.com/*",
+        "*://*.x.com/*",
+        "*://twitter.com/*",
+        "*://*.twitter.com/*"
+      ],
+      "js": [
+        "content/page-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/detector.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0dPa+9O/GZKh0Xao8B/Hrxg6RBlNa7mAWN4UKzzKp/4s2ibCbyQFxtKG1qOQD3vQzHvHEoBFbaXjFjTjeqS12nOHu1+8BDk1aecBingx52aD9ASZmTJrKV2MqTk3rMB66fKs1J+QwdYgLjZrUtg5mOTOCotlznXqmm+HEvsfXYCBE6XQnDSuBGqdI2qndnqQ+CwSiphV5HyGtgwC1cYyOsyl8KEzyLmmumRLNhIlQcxPddF1RAco22fCcoA6Lyd7hmT3Zpi8A13E1thhyU/fcDajumiWZd8DIBlmkHp44NamFIyiIGHz70FCEl4/sIHE+OxuA5d0JxzJn1IpxaEFqQIDAQAB"
+}

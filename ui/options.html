@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>浏览器实用小插件 - 设置</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="logo" class="logo" />
+        <div>
+          <h1>浏览器实用小插件</h1>
+          <p class="subtitle">永久免激活本地直存路径、触发偏好与运行日志</p>
+        </div>
+      </div>
+      <button id="btnOpenLogs" type="button" class="btn secondary">📋 查看运行与错误日志</button>
+    </header>
+
+    <div id="welcomeBanner" class="banner hidden">
+      👋 欢迎使用！请在下方点击 <strong>「📂 浏览选择文件夹」</strong> 或直接粘贴磁盘完整路径，选好后永久生效，无需反复激活。
+    </div>
+
+    <div id="pendingBanner" class="banner info hidden">
+      ⏳ 当前有 <strong id="pendingCount">0</strong> 个待下载任务正在等待保存路径，选好文件夹后将自动完成下载。
+    </div>
+
+    <!-- 保存路径设置卡片 -->
+    <section class="card">
+      <div class="card-header">
+        <h2>📁 默认保存路径设置（本地任意文件夹直存）</h2>
+        <span id="permBadge" class="badge neutral">检测中...</span>
+      </div>
+      <p class="desc">
+        通过本地原生写入通道直接保存到电脑任意磁盘路径，不修改 Edge 全局下载目录，重开浏览器或刷新插件后也永久保持就绪。
+      </p>
+
+      <div class="dir-box">
+        <div class="dir-meta">
+          <span class="dir-label">当前默认文件夹</span>
+          <strong id="dirNameDisplay" class="dir-name">读取中...</strong>
+        </div>
+        <div class="dir-actions">
+          <button id="btnActivatePerm" type="button" class="btn warn hidden">🔓 激活本次写入权限</button>
+          <button id="btnOpenDir" type="button" class="btn secondary hidden">🗂️ 打开文件夹</button>
+          <button id="btnPickDir" type="button" class="btn primary">📂 浏览选择文件夹</button>
+        </div>
+      </div>
+
+      <div id="nativeInputRow" class="path-input-row hidden">
+        <input
+          type="text"
+          id="nativePathInput"
+          class="path-input"
+          placeholder="也可以直接粘贴完整路径，例如 D:\素材库\new 11.24"
+        />
+        <button id="btnSavePathText" type="button" class="btn secondary">✓ 应用路径</button>
+      </div>
+
+      <p id="modeHint" class="hint">
+        💡 选定路径后将永久生效；下载成功提示框可直接点击「打开文件夹」，失败提示框可直接打开「错误报告」。
+      </p>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">按网站自动分子文件夹存放</div>
+          <div class="toggle-desc">开启后会在上述文件夹内自动按当前网站名建立子目录（如 <code>bilibili</code>、<code>twitter</code>、<code>pixiv</code>、<code>weibo</code> 等）</div>
+        </div>
+        <input type="checkbox" id="groupBySite" />
+      </label>
+    </section>
+
+    <!-- 触发方式与过滤设置卡片 -->
+    <section class="card">
+      <div class="card-header">
+        <h2>🖱️ 触发方式与网站适配</h2>
+        <span id="saveStatus" class="save-status"></span>
+      </div>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">鼠标悬停显示下载胶囊按钮</div>
+          <div class="toggle-desc">鼠标停在图片或视频上方时在角落自动浮现快捷下载按钮（视频内静止鼠标会自动淡出不遮挡画面）</div>
+        </div>
+        <input type="checkbox" id="enableHoverBtn" />
+      </label>
+
+      <div class="form-row">
+        <div>
+          <div class="toggle-title">悬浮按钮位置</div>
+          <div class="toggle-desc">选择按钮默认出现在图片/视频的哪一角</div>
+        </div>
+        <select id="btnPosition" class="select">
+          <option value="top-right">右上角（推荐）</option>
+          <option value="top-left">左上角</option>
+        </select>
+      </div>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">快捷键 <code>Alt + S</code> 一键秒下</div>
+          <div class="toggle-desc">鼠标停在目标图片或视频上直接按 Alt + S 触发下载</div>
+        </div>
+        <input type="checkbox" id="enableAltS" />
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title"><code>Alt + 左键点击</code> 直接下载</div>
+          <div class="toggle-desc">按住 Alt 点击图片或视频直接下载并阻止链接跳转</div>
+        </div>
+        <input type="checkbox" id="enableAltClick" />
+      </label>
+
+      <div class="form-row">
+        <div>
+          <div class="toggle-title">过滤小尺寸图标阈值（宽 × 高 px）</div>
+          <div class="toggle-desc">忽略小于此尺寸的网页小图标与按钮，避免干扰</div>
+        </div>
+        <div class="dim-inputs">
+          <input type="number" id="minWidth" min="20" max="1000" step="10" class="num-input" />
+          <span>×</span>
+          <input type="number" id="minHeight" min="20" max="1000" step="10" class="num-input" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <div class="toggle-title">Bilibili 优先下载画质</div>
+          <div class="toggle-desc">纯前端无损混流为标准 MP4，同画质优先 H.264/AVC 以保证最佳播放器兼容性</div>
+        </div>
+        <select id="biliPreferredQn" class="select">
+          <option value="120">最高可用画质（含 4K / 1080P+）</option>
+          <option value="80">1080P 高清</option>
+          <option value="64">720P 高清</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 代理分流与直连设置卡片 -->
+    <section class="card">
+      <div class="card-header">
+        <h2>🌐 指定网站不走 Clash Verge 代理（aTrust / 内网兼容）</h2>
+        <span id="proxyStatusBadge" class="badge neutral">未启用</span>
+      </div>
+      <p class="desc">
+        命中下方列表的网站（含所有子域名与任意页面后缀）将直接直连，交由本机网络或 <strong>aTrust</strong> 接管；其余网站继续走 Clash Verge。
+      </p>
+
+      <div id="proxyOtherExtWarn" class="banner info hidden">
+        ⚠️ 当前代理权限被浏览器中的其他代理扩展接管，请先停用其他代理扩展，本设置才能生效。
+      </div>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">启用指定网站直连分流（PAC 模式）</div>
+          <div class="toggle-desc">关闭开关或清空直连列表后，会自动恢复 Edge 默认系统代理设置</div>
+        </div>
+        <input type="checkbox" id="proxyEnabled" />
+      </label>
+
+      <div class="form-row">
+        <div>
+          <div class="toggle-title">Clash Verge 代理地址</div>
+          <div class="toggle-desc">未命中直连列表的流量转发到此地址（Clash Verge 系统代理默认端口为 7897）</div>
+        </div>
+        <div class="proxy-server-controls">
+          <input type="text" id="proxyServerInput" class="path-input proxy-input" placeholder="127.0.0.1:7897" />
+          <button type="button" class="btn mini" data-port="7897">7897</button>
+          <button type="button" class="btn mini" data-port="7890">7890</button>
+          <button type="button" id="btnSaveProxyServer" class="btn secondary">✓ 应用</button>
+        </div>
+      </div>
+
+      <div class="bypass-editor">
+        <div class="toggle-title">不走代理的网站域名列表（整站覆盖）</div>
+        <div class="path-input-row">
+          <input
+            type="text"
+            id="bypassDomainInput"
+            class="path-input"
+            placeholder="输入域名或粘贴任意完整网址，例如 https://jwgl.bupt.edu.cn/abc 或 bupt.edu.cn"
+          />
+          <button type="button" id="btnAddBypass" class="btn primary">+ 添加直连</button>
+        </div>
+        <label class="inline-check">
+          <input type="checkbox" id="collapseToRootCheck" checked />
+          <span>自动提取主域名（推荐，整个平台及所有子系统/后缀都会直连）</span>
+        </label>
+        <div id="bypassListWrap" class="chip-list"></div>
+      </div>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">无痕窗口（InPrivate）全部直连不走代理</div>
+          <div id="incognitoDesc" class="toggle-desc">
+            开启后，在无痕窗口打开的所有网页均不走代理（需在 Edge 扩展详情页开启「在 InPrivate 中允许」）
+          </div>
+        </div>
+        <input type="checkbox" id="incognitoDirect" />
+      </label>
+
+      <p class="hint">
+        💡 内置直连保护：<code>localhost</code>、<code>127.0.0.1</code>（aTrust 客户端回调）以及 <code>10.x</code> / <code>100.64~127.x</code> / <code>172.16~31.x</code> / <code>192.168.x</code> 网段默认全部直连。请确保 Clash Verge 使用「系统代理」模式并关闭「TUN 模式」。
+      </p>
+    </section>
+  </div>
+
+  <script src="../lib/fs-storage.js"></script>
+  <script src="../lib/proxy-manager.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

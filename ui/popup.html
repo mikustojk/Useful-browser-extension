@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>浏览器实用小插件</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <div class="top">
+      <img src="../icons/icon48.png" alt="icon" class="icon" />
+      <div>
+        <div class="title">浏览器实用小插件</div>
+        <div class="sub">全网媒体下载 · 指定网站代理直连</div>
+      </div>
+    </div>
+
+    <div class="dir-card">
+      <div class="dir-row">
+        <span class="label">默认保存目录</span>
+        <span id="statusTag" class="tag neutral">检测中</span>
+      </div>
+      <div id="dirName" class="dir-value">读取中...</div>
+      <div id="dirSubHint" class="dir-sub-hint hidden"></div>
+      <div class="btn-group">
+        <button id="btnUnlock" type="button" class="btn warn hidden">🔓 激活本次写入权限</button>
+        <div class="btn-row">
+          <button id="btnPickFolder" type="button" class="btn primary">📂 更换文件夹</button>
+          <button id="btnOpenFolder" type="button" class="btn secondary hidden">🗂️ 打开目录</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dir-card">
+      <div class="dir-row">
+        <span class="label">🌐 网站不走代理（兼容 aTrust）</span>
+        <div class="proxy-head-right">
+          <span id="proxyStatusTag" class="tag neutral">未开启</span>
+          <input type="checkbox" id="proxyMasterToggle" title="启用/暂停指定网站直连" />
+        </div>
+      </div>
+      <div id="proxyConflictHint" class="dir-sub-hint hidden">
+        ⚠️ 代理设置正被其他代理扩展接管，本功能暂不可用
+      </div>
+      <button id="btnToggleSiteProxy" type="button" class="btn secondary full-btn">
+        正在读取当前网页...
+      </button>
+      <div id="relatedDomainsWrap" class="related-wrap hidden">
+        <div class="related-title">本页关联域名（点击补充直连）：</div>
+        <div id="relatedDomainsList" class="related-chips"></div>
+      </div>
+    </div>
+
+    <div class="switches">
+      <label class="switch-item">
+        <span>悬停显示下载按钮</span>
+        <input type="checkbox" id="enableHoverBtn" />
+      </label>
+      <label class="switch-item">
+        <span><code>Alt + S</code> 快捷键下载</span>
+        <input type="checkbox" id="enableAltS" />
+      </label>
+      <label class="switch-item">
+        <span>按网站分类子目录</span>
+        <input type="checkbox" id="groupBySite" />
+      </label>
+    </div>
+
+    <div class="footer">
+      <a href="#" id="linkLogs">📋 运行与错误日志</a>
+      <a href="#" id="linkMoreOptions">完整设置 →</a>
+    </div>
+  </div>
+  <script src="../lib/fs-storage.js"></script>
+  <script src="../lib/proxy-manager.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

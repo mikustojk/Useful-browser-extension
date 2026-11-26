@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>运行与错误诊断报告 - 浏览器实用小插件</title>
+  <link rel="stylesheet" href="logs.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="logo" class="logo" />
+        <div>
+          <h1>运行与错误诊断报告</h1>
+          <p class="subtitle">保留最近 100 条下载记录与详细错误诊断信息，便于排查具体链接与写盘报错</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnRefresh" type="button" class="btn secondary">🔄 刷新</button>
+        <button id="btnClear" type="button" class="btn danger">🗑️ 清空日志</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button type="button" class="tab active" data-filter="all">全部记录 (<span id="countAll">0</span>)</button>
+        <button type="button" class="tab" data-filter="error">仅看错误 (<span id="countErr">0</span>)</button>
+      </div>
+      <a href="options.html" class="back-link">← 返回插件设置</a>
+    </div>
+
+    <div id="logList" class="log-list"></div>
+    <div id="emptyState" class="empty hidden">暂无运行或错误记录</div>
+  </div>
+
+  <script src="../lib/fs-storage.js"></script>
+  <script src="logs.js"></script>
+</body>
+</html>

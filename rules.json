@@ -1,0 +1,63 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://www.bilibili.com/"
+        },
+        {
+          "header": "Origin",
+          "operation": "set",
+          "value": "https://www.bilibili.com"
+        }
+      ]
+    },
+    "condition": {
+      "requestDomains": [
+        "bilivideo.com",
+        "bilivideo.cn",
+        "hdslb.com",
+        "biliimg.com",
+        "akamaized.net",
+        "szbdyd.com",
+        "smtcdns.net"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "media",
+        "image",
+        "other"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://x.com/"
+        }
+      ]
+    },
+    "condition": {
+      "requestDomains": [
+        "twimg.com"
+      ],
+      "resourceTypes": [
+        "xmlhttprequest",
+        "media",
+        "image",
+        "other"
+      ]
+    }
+  }
+]
