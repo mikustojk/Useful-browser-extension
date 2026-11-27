@@ -361,6 +361,40 @@
     return null;
   }
 
+  function isModalBackdropBoundary(el) {
+    if (!el || el.nodeType !== 1 || typeof el.matches !== 'function') return false;
+    if (el.matches('.bpx-player-container, #bilibili-player')) return false;
+    if (
+      el.matches(
+        'dialog, [role="dialog"], [aria-modal="true"], .bili-mini-mask, .bili-dialog-m, .bili-dialog-bomb, .login-panel-popover'
+      )
+    ) {
+      return true;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      typeof getComputedStyle === 'function' &&
+      el !== document.body &&
+      el !== document.documentElement &&
+      typeof el.getBoundingClientRect === 'function'
+    ) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width >= window.innerWidth * 0.9 && rect.height >= window.innerHeight * 0.9) {
+        const style = getComputedStyle(el);
+        if (style && style.position === 'fixed') {
+          const hasBlur = Boolean(style.backdropFilter && style.backdropFilter !== 'none');
+          const bg = style.backgroundColor || '';
+          const hasOpaqueOrDimBg =
+            Boolean(bg) &&
+            bg !== 'transparent' &&
+            !/^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(?:\.0+)?\s*\)$/.test(bg);
+          if (hasBlur || hasOpaqueOrDimBg) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function deepElementsFromPoint(clientX, clientY, ignoreHostEl) {
     if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') {
       return [];
@@ -386,6 +420,9 @@
         if (!seenEls.has(el)) {
           seenEls.add(el);
           result.push(el);
+        }
+        if (rootDocOrShadow === document && isModalBackdropBoundary(el)) {
+          break;
         }
       }
     }
@@ -721,6 +758,31 @@
     };
   }
 
+  function isUiContainerBackground(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (
+      typeof el.matches === 'function' &&
+      el.matches('dialog, [role="dialog"], [aria-modal="true"], nav, header, footer, form, button')
+    ) {
+      return true;
+    }
+    if (
+      typeof el.querySelector === 'function' &&
+      el.querySelector('input, textarea, select, form, iframe')
+    ) {
+      return true;
+    }
+    if (typeof el.querySelectorAll === 'function') {
+      const buttons = el.querySelectorAll('button, [role="button"]');
+      if (buttons && buttons.length >= 2) return true;
+      const descendants = el.querySelectorAll('*');
+      if (descendants && descendants.length > 12) return true;
+    }
+    const textLen = (el.textContent || '').trim().length;
+    if (textLen > 60) return true;
+    return false;
+  }
+
   function resolveGenericMedia(elements, settings, hostSite) {
     const minW = Number(settings.minWidth) || 100;
     const minH = Number(settings.minHeight) || 100;
@@ -814,6 +876,7 @@
     for (const el of elements) {
       if (el === document.documentElement || el === document.body) continue;
       if (isExcludedAvatarElement(el)) continue;
+      if (isUiContainerBackground(el)) continue;
       const rect = el.getBoundingClientRect();
       if (rect.width < minW || rect.height < minH) continue;
       if (rect.width > window.innerWidth * 0.98 && rect.height > window.innerHeight * 0.98) {

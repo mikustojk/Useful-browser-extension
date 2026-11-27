@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "浏览器实用小插件",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "悬停图片或视频一键下载原图与高清视频（深度适配 Bilibili 与 Twitter/X），支持指定网站不走代理直连。",
   "permissions": [
     "storage",

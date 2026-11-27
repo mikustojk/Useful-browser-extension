@@ -39,7 +39,9 @@
   let lastPointer = { x: -1, y: -1 };
   let lastContextCoords = { x: -1, y: -1 };
   let isPointerInsidePill = false;
+  let lastPillRect = null;
   let detectTimer = null;
+  let hideGraceTimer = null;
   let idleFadeTimer = null;
   let toastHideTimer = null;
 
@@ -415,31 +417,186 @@
     }
   }
 
+  function elementFromPointDeep(x, y) {
+    try {
+      let el = document.elementFromPoint(x, y);
+      let guard = 0;
+      while (el && el.shadowRoot && typeof el.shadowRoot.elementFromPoint === 'function' && guard++ < 8) {
+        const inner = el.shadowRoot.elementFromPoint(x, y);
+        if (!inner || inner === el) break;
+        el = inner;
+      }
+      return el;
+    } catch {
+      return null;
+    }
+  }
+
+  function hasSmallControlAt(x, y) {
+    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return false;
+    const el = elementFromPointDeep(x, y);
+    if (!el || el === host || host.contains(el) || el === document.body || el === document.documentElement) {
+      return false;
+    }
+    if (typeof el.closest !== 'function') return false;
+    const ctrl = el.closest(
+      'button, [role="button"], [class*="close" i], [id*="close" i], [aria-label*="关闭"], [aria-label*="close" i], [title*="关闭"], [title*="close" i]'
+    );
+    if (!ctrl) return false;
+    const r = ctrl.getBoundingClientRect();
+    return r.width > 0 && r.width <= 96 && r.height > 0 && r.height <= 96;
+  }
+
+  function pillHitsCloseControl(left, top, pillW, pillH) {
+    const midY = top + pillH / 2;
+    return (
+      hasSmallControlAt(left + 12, midY) ||
+      hasSmallControlAt(left + pillW / 2, midY) ||
+      hasSmallControlAt(left + pillW - 12, midY)
+    );
+  }
+
+  function isPointerInPillBridge(x, y) {
+    if (!currentTarget || !lastPillRect) return false;
+    if (!pillEl.classList.contains('visible') || pillEl.classList.contains('faded')) {
+      return false;
+    }
+    const pad = 14;
+    return (
+      x >= lastPillRect.left - pad &&
+      x <= lastPillRect.right + pad &&
+      y >= lastPillRect.top - pad &&
+      y <= lastPillRect.bottom + pad
+    );
+  }
+
   function positionPill(rect) {
-    // Temporarily render invisible to measure width/height
+    // Temporarily render invisible to measure width/height without intercepting elementFromPoint
     pillEl.style.visibility = 'hidden';
     pillEl.classList.add('visible');
     const pillRect = pillEl.getBoundingClientRect();
-    pillEl.style.visibility = '';
 
-    const isCompactTarget = rect.width < pillRect.width + 20 || rect.height < pillRect.height + 16;
-    const margin = isCompactTarget ? 4 : 10;
-    let top = rect.top + margin;
-    let left;
-    if (isCompactTarget) {
-      left = rect.left + margin;
+    const pillW = pillRect.width || 96;
+    const pillH = pillRect.height || 32;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isCompactTarget = rect.width < pillW + 20 || rect.height < pillH + 16;
+
+    const OUTSIDE_GAP = 6;
+    const VIEWPORT_PAD = 6;
+    const INSIDE_PAD = isCompactTarget ? 4 : 10;
+    const CLOSE_AVOID_OFFSET = 52;
+
+    const clampX = (x) => Math.max(VIEWPORT_PAD, Math.min(vw - pillW - VIEWPORT_PAD, x));
+    const clampY = (y) => Math.max(VIEWPORT_PAD, Math.min(vh - pillH - VIEWPORT_PAD, y));
+
+    const pos = settings.btnPosition || 'top-right';
+    const preferLeft = pos === 'top-left' || pos === 'inside-top-left';
+    const preferInside = pos === 'inside-top-right' || pos === 'inside-top-left';
+    const alignX =
+      preferLeft || pillW > rect.width ? clampX(rect.left) : clampX(rect.right - pillW);
+
+    const candidates = [];
+
+    const pushRightOutside = () => {
+      const rightX = rect.right + OUTSIDE_GAP;
+      if (rightX + pillW <= vw - VIEWPORT_PAD && rect.right >= VIEWPORT_PAD) {
+        candidates.push({ left: rightX, top: clampY(rect.top) });
+        if (rect.height >= 80) {
+          candidates.push({ left: rightX, top: clampY(rect.top + 44) });
+        }
+      }
+    };
+
+    const pushLeftOutside = () => {
+      const leftX = rect.left - OUTSIDE_GAP - pillW;
+      if (leftX >= VIEWPORT_PAD && rect.left <= vw - VIEWPORT_PAD) {
+        candidates.push({ left: leftX, top: clampY(rect.top) });
+        if (rect.height >= 80) {
+          candidates.push({ left: leftX, top: clampY(rect.top + 44) });
+        }
+      }
+    };
+
+    const topInsideY = clampY(Math.max(VIEWPORT_PAD, rect.top) + INSIDE_PAD);
+    const topOutsideY = rect.top - pillH - OUTSIDE_GAP;
+    const hasTopOutside = topOutsideY >= VIEWPORT_PAD && rect.top <= vh - VIEWPORT_PAD;
+
+    if (!preferInside) {
+      if (hasTopOutside) {
+        candidates.push({ left: alignX, top: topOutsideY });
+        if (rect.width >= pillW + CLOSE_AVOID_OFFSET) {
+          const shiftedTopX = preferLeft
+            ? clampX(rect.left + CLOSE_AVOID_OFFSET)
+            : clampX(rect.right - pillW - CLOSE_AVOID_OFFSET);
+          candidates.push({ left: shiftedTopX, top: topOutsideY });
+        }
+      }
+
+      if (preferLeft) {
+        pushLeftOutside();
+      } else {
+        pushRightOutside();
+      }
+
+      const bottomOutsideY = rect.bottom + OUTSIDE_GAP;
+      if (bottomOutsideY + pillH <= vh - VIEWPORT_PAD && rect.bottom >= VIEWPORT_PAD) {
+        candidates.push({ left: alignX, top: bottomOutsideY });
+      }
+
+      if (preferLeft) {
+        pushRightOutside();
+      } else {
+        pushLeftOutside();
+      }
+
+      // Fullscreen or edge-flush fallback: place inside away from corner close buttons
+      candidates.push(
+        { left: clampX(rect.right - pillW - CLOSE_AVOID_OFFSET), top: topInsideY },
+        { left: clampX(Math.max(VIEWPORT_PAD, rect.left) + CLOSE_AVOID_OFFSET), top: topInsideY },
+        {
+          left: clampX(rect.right - pillW - INSIDE_PAD),
+          top: clampY(Math.min(vh - VIEWPORT_PAD, rect.bottom) - pillH - INSIDE_PAD),
+        }
+      );
     } else {
-      left =
-        settings.btnPosition === 'top-left'
-          ? rect.left + margin
-          : rect.right - pillRect.width - margin;
+      const primaryInsideX =
+        preferLeft || isCompactTarget
+          ? clampX(rect.left + INSIDE_PAD)
+          : clampX(rect.right - pillW - INSIDE_PAD);
+      const avoidedInsideX = preferLeft
+        ? clampX(rect.left + CLOSE_AVOID_OFFSET)
+        : clampX(rect.right - pillW - CLOSE_AVOID_OFFSET);
+
+      candidates.push(
+        { left: primaryInsideX, top: topInsideY },
+        { left: avoidedInsideX, top: topInsideY }
+      );
+      if (hasTopOutside) {
+        candidates.push({ left: alignX, top: topOutsideY });
+      }
     }
 
-    top = Math.max(8, Math.min(window.innerHeight - pillRect.height - 8, top));
-    left = Math.max(8, Math.min(window.innerWidth - pillRect.width - 8, left));
+    let chosen = candidates.find((c) => !pillHitsCloseControl(c.left, c.top, pillW, pillH));
+    if (!chosen) {
+      chosen = candidates[0] || {
+        left: clampX(rect.right - pillW - INSIDE_PAD),
+        top: topInsideY,
+      };
+    }
 
-    pillEl.style.top = `${Math.round(top)}px`;
-    pillEl.style.left = `${Math.round(left)}px`;
+    const finalLeft = Math.round(chosen.left);
+    const finalTop = Math.round(chosen.top);
+    pillEl.style.top = `${finalTop}px`;
+    pillEl.style.left = `${finalLeft}px`;
+    pillEl.style.visibility = '';
+
+    lastPillRect = {
+      left: finalLeft,
+      top: finalTop,
+      right: finalLeft + pillW,
+      bottom: finalTop + pillH,
+    };
   }
 
   function resetIdleFade(isPlayer) {
@@ -470,7 +627,10 @@
 
   function hidePill() {
     clearTimeout(idleFadeTimer);
+    clearTimeout(hideGraceTimer);
+    hideGraceTimer = null;
     currentTarget = null;
+    lastPillRect = null;
     pillEl.classList.remove('visible', 'faded');
   }
 
@@ -549,6 +709,8 @@
   pillEl.addEventListener('mouseenter', () => {
     isPointerInsidePill = true;
     clearTimeout(idleFadeTimer);
+    clearTimeout(hideGraceTimer);
+    hideGraceTimer = null;
     pillEl.classList.remove('faded');
   });
 
@@ -577,8 +739,11 @@
 
   function cleanup() {
     clearTimeout(detectTimer);
+    clearTimeout(hideGraceTimer);
+    hideGraceTimer = null;
     clearTimeout(idleFadeTimer);
     clearTimeout(toastHideTimer);
+    lastPillRect = null;
     ac.abort();
     if (host && host.parentNode) {
       host.remove();
@@ -603,14 +768,32 @@
       return;
     }
     if (!settings.enableHoverBtn || isPointerInsidePill) return;
+    if (isPointerInPillBridge(x, y)) {
+      clearTimeout(hideGraceTimer);
+      hideGraceTimer = null;
+      return;
+    }
     if (x < 0 || y < 0) return;
 
     const hit = Detector.detectMediaAt(x, y, settings, host);
     if (!hit) {
-      hidePill();
+      if (currentTarget && pillEl.classList.contains('visible')) {
+        if (!hideGraceTimer) {
+          hideGraceTimer = setTimeout(() => {
+            hideGraceTimer = null;
+            if (!isPointerInsidePill && !isPointerInPillBridge(lastPointer.x, lastPointer.y)) {
+              hidePill();
+            }
+          }, 130);
+        }
+      } else {
+        hidePill();
+      }
       return;
     }
 
+    clearTimeout(hideGraceTimer);
+    hideGraceTimer = null;
     showPillForTarget(hit);
   }
 
